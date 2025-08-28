@@ -1,0 +1,410 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}{{ post.title }} - Blog{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Post Content -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            {% if post.image %}
+                <img src="{{ post.image.url }}" class="card-img-top" alt="{{ post.title }}">
+            {% endif %}
+            
+            <div class="card-body">
+                <!-- Post Meta -->
+                <div class="post-meta mb-3">
+                    {{ post.published_at|date:"d F Y" }}
+                    {% if post.category %}
+                        - <a href="{{ post.category.get_absolute_url }}">{{ post.category.name }}</a>
+                    {% endif %}
+                    - Por {{ post.author.get_full_name|default:post.author.username }}
+                </div>
+                
+                <h1 class="card-title">{{ post.title }}</h1>
+                
+                <div class="post-content mt-4">
+                    {{ post.content|linebreaks }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="comment-section">
+            <h3 class="mb-4">Comentarios ({{ comments.count }})</h3>
+            
+            <!-- Comment Form -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Deja tu comentario</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ comment_form.name }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ comment_form.email }}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            {{ comment_form.website }}
+                        </div>
+                        <div class="mb-3">
+                            {{ comment_form.content }}
+                        </div>
+                        <button type="submit" class="btn btn-primary">Enviar Comentario</button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Comments List -->
+            {% for comment in comments %}
+                <div class="comment">
+                    <div class="d-flex justify-content-between mb-2">
+                        <strong>
+                            {% if comment.website %}
+                                <a href="{{ comment.website }}" target="_blank">{{ comment.name }}</a>
+                            {% else %}
+                                {{ comment.name }}
+                            {% endif %}
+                        </strong>
+                        <small class="text-muted">{{ comment.created_at|date:"d M Y, H:i" }}</small>
+                    </div>
+                    <p>{{ comment.content|linebreaks }}</p>
+                    
+                    <!-- Replies -->
+                    {% for reply in comment.replies.all %}
+                        {% if reply.is_approved %}
+                            <div class="comment-reply mt-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <strong>
+                                        {% if reply.website %}
+                                            <a href="{{ reply.website }}" target="_blank">{{ reply.name }}</a>
+                                        {% else %}
+                                            {{ reply.name }}
+                                        {% endif %}
+                                    </strong>
+                                    <small class="text-muted">{{ reply.created_at|date:"d M Y, H:i" }}</small>
+                                </div>
+                                <p>{{ reply.content|linebreaks }}</p>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% empty %}
+                <div class="text-center py-4">
+                    <h5>No hay comentarios aún</h5>
+                    <p class="text-muted">¡Sé el primero en comentar!</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <div class="sidebar">
+            <!-- Related Posts -->
+            {% if related_posts %}
+                <div class="mb-4">
+                    <h5>Posts Relacionados</h5>
+                    {% for related_post in related_posts %}
+                        <div class="mb-3">
+                            <h6>
+                                <a href="{{ related_post.get_absolute_url }}" class="text-decoration-none">
+                                    {{ related_post.title|truncatechars:50 }}
+                                </a>
+                            </h6>
+                            <small class="text-muted">{{ related_post.published_at|date:"d M Y" }}</small>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Back to Blog -->
+            <div class="mb-4">
+                <a href="{% url 'blog:post_list' %}" class="btn btn-outline-primary w-100">
+                    Volver al Blog
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}d F Y" }}
+                    
+                    {% if post.category %}
+                        <span class="ms-3">
+                            <i class="fas fa-folder"></i>
+                            <a href="{{ post.category.get_absolute_url }}" class="text-decoration-none">
+                                {{ post.category.name }}
+                            </a>
+                        </span>
+                    {% endif %}
+                    
+                    <span class="ms-3">
+                        <i class="fas fa-user"></i>
+                        {{ post.author.get_full_name|default:post.author.username }}
+                    </span>
+                    
+                    <span class="ms-3">
+                        <i class="fas fa-comments"></i>
+                        {{ post.comments.count }} comentario{{ post.comments.count|pluralize }}
+                    </span>
+                </div>
+                
+                <!-- Post Title -->
+                <h1 class="card-title mb-4">{{ post.title }}</h1>
+                
+                <!-- Post Content -->
+                <div class="post-content">
+                    {{ post.content|linebreaks }}
+                </div>
+                
+                <!-- Tags/Share Section -->
+                <hr class="my-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        {% if post.category %}
+                            <span class="badge bg-primary">{{ post.category.name }}</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <span class="text-muted me-2">Compartir:</span>
+                        <a href="https://twitter.com/intent/tweet?url={{ request.build_absolute_uri }}&text={{ post.title }}" 
+                           target="_blank" class="btn btn-outline-primary btn-sm me-1">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri }}" 
+                           target="_blank" class="btn btn-outline-primary btn-sm me-1">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.build_absolute_uri }}" 
+                           target="_blank" class="btn btn-outline-primary btn-sm">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- Comments Section -->
+        <div class="comment-section">
+            <h3 class="mb-4">
+                <i class="fas fa-comments me-2"></i>
+                Comentarios ({{ comments.count }})
+            </h3>
+            
+            <!-- Comment Form -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Deja tu comentario
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="comment-form">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ comment_form.name }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ comment_form.email }}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            {{ comment_form.website }}
+                        </div>
+                        <div class="mb-3">
+                            {{ comment_form.content }}
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane me-2"></i>Enviar Comentario
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Comments List -->
+            {% if comments %}
+                {% for comment in comments %}
+                    <div class="comment" id="comment-{{ comment.id }}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <strong>
+                                    {% if comment.website %}
+                                        <a href="{{ comment.website }}" target="_blank" class="text-decoration-none">
+                                            {{ comment.name }}
+                                        </a>
+                                    {% else %}
+                                        {{ comment.name }}
+                                    {% endif %}
+                                </strong>
+                                <small class="text-muted ms-2">
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ comment.created_at|date:"d M Y, H:i" }}
+                                </small>
+                            </div>
+                            <button class="btn btn-outline-secondary btn-sm reply-btn" 
+                                    data-comment-id="{{ comment.id }}" data-comment-author="{{ comment.name }}">
+                                <i class="fas fa-reply me-1"></i>Responder
+                            </button>
+                        </div>
+                        <p class="mb-0">{{ comment.content|linebreaks }}</p>
+                        
+                        <!-- Replies -->
+                        {% for reply in comment.replies.all %}
+                            {% if reply.is_approved %}
+                                <div class="comment comment-reply mt-3">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <strong>
+                                                {% if reply.website %}
+                                                    <a href="{{ reply.website }}" target="_blank" class="text-decoration-none">
+                                                        {{ reply.name }}
+                                                    </a>
+                                                {% else %}
+                                                    {{ reply.name }}
+                                                {% endif %}
+                                            </strong>
+                                            <small class="text-muted ms-2">
+                                                <i class="fas fa-clock me-1"></i>
+                                                {{ reply.created_at|date:"d M Y, H:i" }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <p class="mb-0">{{ reply.content|linebreaks }}</p>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                    <h5>No hay comentarios aún</h5>
+                    <p class="text-muted">¡Sé el primero en comentar!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <div class="sidebar">
+            <!-- Related Posts -->
+            {% if related_posts %}
+                <div class="mb-4">
+                    <h5 class="fw-bold mb-3">
+                        <i class="fas fa-newspaper me-2"></i>Posts Relacionados
+                    </h5>
+                    {% for related_post in related_posts %}
+                        <div class="d-flex mb-3">
+                            {% if related_post.image %}
+                                <img src="{{ related_post.image.url }}" class="me-3 rounded" 
+                                     style="width: 60px; height: 60px; object-fit: cover;" alt="{{ related_post.title }}">
+                            {% else %}
+                                <div class="me-3 bg-secondary rounded d-flex align-items-center justify-content-center" 
+                                     style="width: 60px; height: 60px;">
+                                    <i class="fas fa-image text-white"></i>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{{ related_post.get_absolute_url }}" class="text-decoration-none text-dark">
+                                        {{ related_post.title|truncatechars:40 }}
+                                    </a>
+                                </h6>
+                                <small class="text-muted">{{ related_post.published_at|date:"d M Y" }}</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Back to Blog -->
+            <div class="mb-4">
+                <a href="{% url 'blog:post_list' %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-arrow-left me-2"></i>Volver al Blog
+                </a>
+            </div>
+
+            <!-- Author Info -->
+            <div class="mb-4">
+                <h5 class="fw-bold mb-3">
+                    <i class="fas fa-user me-2"></i>Sobre el Autor
+                </h5>
+                <div class="text-center">
+                    <div class="bg-secondary rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" 
+                         style="width: 80px; height: 80px;">
+                        <i class="fas fa-user fa-2x text-white"></i>
+                    </div>
+                    <h6>{{ post.author.get_full_name|default:post.author.username }}</h6>
+                    <p class="text-muted small">
+                        Desarrollador web apasionado por la tecnología y el aprendizaje continuo.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reply Form Modal -->
+<div class="modal fade" id="replyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Responder a <span id="reply-to-name"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" id="reply-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="parent_id" id="parent-id">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <input type="text" name="name" class="form-control" placeholder="Tu nombre" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <input type="email" name="email" class="form-control" placeholder="Tu email" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <input type="url" name="website" class="form-control" placeholder="Tu sitio web (opcional)">
+                    </div>
+                    <div class="mb-3">
+                        <textarea name="content" class="form-control" rows="4" placeholder="Tu respuesta..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane me-2"></i>Enviar Respuesta
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Reply functionality
+    const replyButtons = document.querySelectorAll('.reply-btn');
+    const replyModal = new bootstrap.Modal(document.getElementById('replyModal'));
+    
+    replyButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const commentId = this.dataset.commentId;
+            const commentAuthor = this.dataset.commentAuthor;
+            
+            document.getElementById('parent-id').value = commentId;
+            document.getElementById('reply-to-name').textContent = commentAuthor;
+            
+            replyModal.show();
+        });
+    });
+});
+</script>
+{% endblock %}

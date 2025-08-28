@@ -1,0 +1,110 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}Blog - Mi Portfolio{% endblock %}
+
+{% block hero %}
+<section class="hero-section">
+    <div class="container text-center">
+        <h1 class="mb-3">Mi Blog</h1>
+        <p>Posts y artículos sobre desarrollo web</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Posts -->
+    <div class="col-lg-8">
+        {% if search_query %}
+            <div class="alert alert-info">
+                Resultados para: <strong>"{{ search_query }}"</strong>
+                ({{ posts|length }} resultado{{ posts|length|pluralize }})
+            </div>
+        {% endif %}
+
+        {% if posts %}
+            <div class="row">
+                {% for post in posts %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            {% if post.image %}
+                                <img src="{{ post.image.url }}" class="card-img-top" alt="{{ post.title }}">
+                            {% endif %}
+                            
+                            <div class="card-body">
+                                <div class="post-meta mb-2">
+                                    {{ post.published_at|date:"d M Y" }}
+                                    {% if post.category %}
+                                        - <a href="{{ post.category.get_absolute_url }}">{{ post.category.name }}</a>
+                                    {% endif %}
+                                </div>
+                                
+                                <h5 class="card-title">
+                                    <a href="{{ post.get_absolute_url }}" class="text-decoration-none text-dark">
+                                        {{ post.title }}
+                                    </a>
+                                </h5>
+                                
+                                <p class="card-text">{{ post.get_excerpt }}</p>
+                                
+                                <a href="{{ post.get_absolute_url }}" class="btn btn-primary">
+                                    Leer más
+                                </a>
+                                
+                                <small class="text-muted float-end">
+                                    {{ post.comments.count }} comentarios
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Anterior</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Siguiente</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <h3>No hay posts disponibles</h3>
+                {% if search_query %}
+                    <a href="{% url 'blog:post_list' %}" class="btn btn-primary">Ver todos los posts</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <div class="sidebar">
+            <!-- Categories -->
+            <h5>Categorías</h5>
+            {% for category in categories %}
+                <a href="{{ category.get_absolute_url }}" class="category-link">
+                    {{ category.name }}
+                </a>
+            {% empty %}
+                <p class="text-muted">No hay categorías.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
